@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Valorys AI — Saber cuánto vale tu piso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --ink: #0E0D0B;
+    --cream: #F5F0E8;
+    --gold: #B8975A;
+    --gold-light: #D4B483;
+    --muted: #7A7468;
+    --border: rgba(184,151,90,0.2);
+    --surface: rgba(255,255,255,0.03);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--ink);
+    color: var(--cream);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* GRAIN OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28px 60px;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.4s, background 0.4s;
+  }
+
+  nav.scrolled {
+    background: rgba(14,13,11,0.92);
+    backdrop-filter: blur(12px);
+    border-color: var(--border);
+  }
+
+  .logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--cream);
+    text-decoration: none;
+  }
+
+  .logo span { color: var(--gold); }
+
+  nav a.nav-cta {
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    text-decoration: none;
+    border: 1px solid var(--border);
+    padding: 10px 24px;
+    border-radius: 2px;
+    transition: all 0.3s;
+  }
+
+  nav a.nav-cta:hover {
+    background: var(--gold);
+    color: var(--ink);
+    border-color: var(--gold);
+  }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    padding: 120px 60px 80px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::after {
+    content: '';
+    position: absolute;
+    top: -200px; right: -200px;
+    width: 700px; height: 700px;
+    background: radial-gradient(circle, rgba(184,151,90,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-left { z-index: 1; }
+
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 40px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.2s ease forwards;
+  }
+
+  .hero-tag::before {
+    content: '';
+    display: block;
+    width: 32px; height: 1px;
+    background: var(--gold);
+  }
+
+  h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(52px, 5.5vw, 82px);
+    font-weight: 300;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    margin-bottom: 32px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.4s ease forwards;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--gold-light);
+  }
+
+  .hero-sub {
+    font-size: 16px;
+    color: var(--muted);
+    max-width: 420px;
+    line-height: 1.8;
+    margin-bottom: 52px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.6s ease forwards;
+  }
+
+  .hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.8s ease forwards;
+  }
+
+  .btn-primary {
+    background: var(--gold);
+    color: var(--ink);
+    border: none;
+    padding: 16px 36px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 2px;
+    text-decoration: none;
+    display: inline-block;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.15);
+    transform: translateX(-100%);
+    transition: transform 0.3s;
+  }
+
+  .btn-primary:hover::after { transform: translateX(0); }
+
+  .btn-ghost {
+    font-size: 14px;
+    color: var(--muted);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: color 0.3s;
+  }
+
+  .btn-ghost:hover { color: var(--cream); }
+
+  .btn-ghost svg { transition: transform 0.3s; }
+  .btn-ghost:hover svg { transform: translateX(4px); }
+
+  /* HERO RIGHT — Phone mockup */
+  .hero-right {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    animation: fadeIn 1s 1s ease forwards;
+  }
+
+  .phone-wrap {
+    position: relative;
+    width: 280px;
+  }
+
+  .phone {
+    width: 280px;
+    height: 520px;
+    background: #18170F;
+    border-radius: 36px;
+    border: 1px solid rgba(184,151,90,0.25);
+    box-shadow: 0 0 80px rgba(184,151,90,0.07), inset 0 1px 0 rgba(255,255,255,0.05);
+    display: flex;
+    flex-direction: column;
+    padding: 28px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .phone::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 80px; height: 28px;
+    background: #0E0D0B;
+    border-radius: 0 0 16px 16px;
+  }
+
+  .call-status {
+    margin-top: 24px;
+    text-align: center;
+  }
+
+  .call-status .name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 26px;
+    font-weight: 400;
+    color: var(--cream);
+    margin-bottom: 4px;
+  }
+
+  .call-status .label {
+    font-size: 12px;
+    color: var(--gold);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .waveform {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 20px 0;
+  }
+
+  .bar {
+    width: 3px;
+    background: var(--gold);
+    border-radius: 2px;
+    opacity: 0.7;
+    animation: wave 1.2s ease-in-out infinite;
+  }
+
+  .bar:nth-child(1)  { animation-delay: 0s;    height: 12px; }
+  .bar:nth-child(2)  { animation-delay: 0.1s;  height: 24px; }
+  .bar:nth-child(3)  { animation-delay: 0.2s;  height: 36px; }
+  .bar:nth-child(4)  { animation-delay: 0.3s;  height: 48px; }
+  .bar:nth-child(5)  { animation-delay: 0.4s;  height: 60px; }
+  .bar:nth-child(6)  { animation-delay: 0.5s;  height: 52px; }
+  .bar:nth-child(7)  { animation-delay: 0.6s;  height: 40px; }
+  .bar:nth-child(8)  { animation-delay: 0.7s;  height: 52px; }
+  .bar:nth-child(9)  { animation-delay: 0.8s;  height: 60px; }
+  .bar:nth-child(10) { animation-delay: 0.9s;  height: 44px; }
+  .bar:nth-child(11) { animation-delay: 1.0s;  height: 32px; }
+  .bar:nth-child(12) { animation-delay: 1.1s;  height: 20px; }
+  .bar:nth-child(13) { animation-delay: 0.05s; height: 10px; }
+
+  @keyframes wave {
+    0%, 100% { transform: scaleY(1); opacity: 0.6; }
+    50% { transform: scaleY(1.6); opacity: 1; }
+  }
+
+  .chat-bubble {
+    background: rgba(184,151,90,0.12);
+    border: 1px solid var(--border);
+    border-radius: 16px 16px 16px 4px;
+    padding: 12px 16px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--cream);
+    margin-bottom: 10px;
+    animation: bubbleIn 0.4s ease;
+  }
+
+  .chat-bubble.right {
+    border-radius: 16px 16px 4px 16px;
+    background: rgba(255,255,255,0.04);
+    text-align: right;
+  }
+
+  .chat-bubble .sender {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 4px;
+  }
+
+  @keyframes bubbleIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .call-actions {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-top: 8px;
+  }
+
+  .call-btn {
+    width: 54px; height: 54px;
+    border-radius: 50%;
+    border: none;
+    display: flex; align-items: center; justify-content: center;
+    cursor: default;
+  }
+
+  .call-btn.end { background: #C0392B; }
+  .call-btn.mute { background: rgba(255,255,255,0.08); }
+
+  /* Floating badge */
+  .float-badge {
+    position: absolute;
+    right: -48px;
+    top: 120px;
+    background: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    width: 160px;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  .float-badge .badge-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 30px;
+    font-weight: 300;
+    color: var(--gold-light);
+    line-height: 1;
+  }
+
+  .float-badge .badge-label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+
+  .float-badge2 {
+    position: absolute;
+    left: -52px;
+    bottom: 100px;
+    background: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    animation: float 3s 1.5s ease-in-out infinite;
+  }
+
+  .float-badge2 .dot {
+    width: 8px; height: 8px;
+    background: #4CAF50;
+    border-radius: 50%;
+    box-shadow: 0 0 8px #4CAF50;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  .float-badge2 .badge-text {
+    font-size: 12px;
+    color: var(--cream);
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* DIVIDER */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 0 60px;
+  }
+
+  /* STATS */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    padding: 72px 60px;
+  }
+
+  .stat {
+    padding: 0 48px;
+    border-right: 1px solid var(--border);
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards;
+  }
+
+  .stat:first-child { padding-left: 0; }
+  .stat:last-child { border-right: none; }
+
+  .stat-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 56px;
+    font-weight: 300;
+    color: var(--gold-light);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .stat-label {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* HOW IT WORKS */
+  .section {
+    padding: 100px 60px;
+  }
+
+  .section-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 24px;
+  }
+
+  .section-tag::before {
+    content: '';
+    display: block;
+    width: 24px; height: 1px;
+    background: var(--gold);
+  }
+
+  h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(36px, 4vw, 58px);
+    font-weight: 300;
+    line-height: 1.1;
+    margin-bottom: 16px;
+  }
+
+  h2 em { font-style: italic; color: var(--gold-light); }
+
+  .section-intro {
+    font-size: 16px;
+    color: var(--muted);
+    max-width: 500px;
+    margin-bottom: 72px;
+    line-height: 1.8;
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+  }
+
+  .step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 48px 36px;
+    position: relative;
+    transition: border-color 0.3s;
+  }
+
+  .step:hover { border-color: rgba(184,151,90,0.5); }
+
+  .step-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 72px;
+    font-weight: 300;
+    color: rgba(184,151,90,0.12);
+    line-height: 1;
+    margin-bottom: 24px;
+    display: block;
+  }
+
+  .step-icon {
+    width: 44px; height: 44px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 24px;
+    color: var(--gold);
+  }
+
+  .step h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 24px;
+    font-weight: 400;
+    margin-bottom: 12px;
+    color: var(--cream);
+  }
+
+  .step p {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+
+  .step-connector {
+    position: absolute;
+    right: -1px; top: 50%;
+    transform: translateY(-50%);
+    width: 1px; height: 40px;
+    background: linear-gradient(to bottom, transparent, var(--gold), transparent);
+  }
+
+  /* WHY SECTION */
+  .why {
+    padding: 100px 60px;
+    background: rgba(255,255,255,0.015);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .why-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+  }
+
+  .why-left h2 { margin-bottom: 24px; }
+
+  .why-left p {
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.9;
+    margin-bottom: 20px;
+  }
+
+  .features {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .feature {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px 24px;
+    border: 1px solid var(--border);
+    transition: border-color 0.3s, background 0.3s;
+    cursor: default;
+  }
+
+  .feature:hover {
+    border-color: rgba(184,151,90,0.4);
+    background: rgba(184,151,90,0.04);
+  }
+
+  .feature-icon {
+    color: var(--gold);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .feature-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--cream);
+    margin-bottom: 4px;
+  }
+
+  .feature-desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* TESTIMONIALS */
+  .testimonials {
+    padding: 100px 60px;
+  }
+
+  .testimonials-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    margin-top: 64px;
+  }
+
+  .testimonial {
+    border: 1px solid var(--border);
+    padding: 36px;
+    transition: border-color 0.3s;
+  }
+
+  .testimonial:hover { border-color: rgba(184,151,90,0.4); }
+
+  .stars {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 20px;
+  }
+
+  .star { color: var(--gold); font-size: 14px; }
+
+  .testimonial blockquote {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    font-weight: 300;
+    font-style: italic;
+    line-height: 1.6;
+    color: var(--cream);
+    margin-bottom: 24px;
+  }
+
+  .testimonial-author {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold), rgba(184,151,90,0.3));
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 15px;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .author-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--cream);
+  }
+
+  .author-detail {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* CTA SECTION */
+  .cta-section {
+    padding: 120px 60px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cta-section::before {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(184,151,90,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .cta-section h2 {
+    font-size: clamp(40px, 5vw, 72px);
+    margin-bottom: 20px;
+    position: relative;
+  }
+
+  .cta-section p {
+    font-size: 16px;
+    color: var(--muted);
+    max-width: 480px;
+    margin: 0 auto 52px;
+    line-height: 1.8;
+  }
+
+  .cta-form {
+    display: flex;
+    gap: 12px;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  .cta-input {
+    flex: 1;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    color: var(--cream);
+    padding: 16px 20px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    border-radius: 2px;
+    outline: none;
+    transition: border-color 0.3s;
+  }
+
+  .cta-input::placeholder { color: var(--muted); }
+  .cta-input:focus { border-color: var(--gold); }
+
+  .privacy-note {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 16px;
+    opacity: 0.7;
+  }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 48px 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .footer-logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--cream);
+    text-decoration: none;
+  }
+
+  .footer-logo span { color: var(--gold); }
+
+  .footer-copy {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 28px;
+  }
+
+  .footer-links a {
+    font-size: 13px;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.3s;
+  }
+
+  .footer-links a:hover { color: var(--cream); }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* SCROLL REVEAL */
+  .reveal {
+    opacity: 0;
+    transform: translateY(32px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+
+  /* MOBILE */
+  @media (max-width: 900px) {
+    nav { padding: 20px 24px; }
+    .hero { grid-template-columns: 1fr; padding: 120px 24px 60px; }
+    .hero-right { display: none; }
+    .stats { grid-template-columns: 1fr; padding: 48px 24px; gap: 32px; }
+    .stat { border-right: none; border-bottom: 1px solid var(--border); padding: 0 0 32px; }
+    .stat:last-child { border-bottom: none; }
+    .section { padding: 72px 24px; }
+    .steps { grid-template-columns: 1fr; }
+    .why { padding: 72px 24px; }
+    .why-grid { grid-template-columns: 1fr; gap: 48px; }
+    .testimonials { padding: 72px 24px; }
+    .testimonials-grid { grid-template-columns: 1fr; }
+    .cta-section { padding: 80px 24px; }
+    .cta-form { flex-direction: column; }
+    footer { flex-direction: column; gap: 20px; text-align: center; }
+    .divider { margin: 0 24px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="#" class="logo">Valorys<span> AI</span></a>
+  <a href="#valoracion" class="nav-cta">Valorar mi piso</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-left">
+    <div class="hero-tag">Valoración inmobiliaria con IA · Madrid</div>
+    <h1>Saber cuánto vale<br>tu piso <em>nunca fue<br>tan fácil</em></h1>
+    <p class="hero-sub">Te llamamos, quedamos, y en 30 minutos tienes el precio real de tu vivienda. Sin Idealista. Sin estimaciones. Sin compromiso.</p>
+    <div class="hero-actions">
+      <a href="#valoracion" class="btn-primary">Quiero saber el precio</a>
+      <a href="#como-funciona" class="btn-ghost">
+        Cómo funciona
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </a>
+    </div>
+  </div>
+
+  <div class="hero-right">
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="call-status">
+          <div class="name">Marcos · Valorys AI</div>
+          <div class="label">Llamada en curso · 0:42</div>
+        </div>
+        <div class="waveform">
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div>
+        </div>
+        <div class="chat-bubble">
+          <div class="sender">Marcos</div>
+          La valoración es gratuita, sin compromiso... voy, lo veo, y te digo un número real.
+        </div>
+        <div class="chat-bubble right">
+          <div class="sender">Tú</div>
+          Vale, ¿cuándo podríais venir?
+        </div>
+        <div class="call-actions">
+          <div class="call-btn mute">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="1.5">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+            </svg>
+          </div>
+          <div class="call-btn end">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.4 2 2 0 0 1 3.6 1.22h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.87a16 16 0 0 0 6.12 6.12l.96-.96a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="float-badge">
+        <div class="badge-num">98%</div>
+        <div class="badge-label">de valoraciones aceptadas por compradores</div>
+      </div>
+      <div class="float-badge2">
+        <div class="dot"></div>
+        <div class="badge-text">Marcos disponible ahora</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stat reveal">
+    <div class="stat-num">+500</div>
+    <div class="stat-label">Pisos valorados en Madrid en el último año</div>
+  </div>
+  <div class="stat reveal reveal-delay-1">
+    <div class="stat-num">30'</div>
+    <div class="stat-label">Es todo lo que tardamos en darte el precio real</div>
+  </div>
+  <div class="stat reveal reveal-delay-2">
+    <div class="stat-num">€0</div>
+    <div class="stat-label">La valoración es completamente gratuita, siempre</div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- HOW IT WORKS -->
+<section class="section" id="como-funciona">
+  <div class="section-tag">El proceso</div>
+  <h2>Tres pasos.<br><em>Sin complicaciones.</em></h2>
+  <p class="section-intro">Diseñado para que no tengas que hacer casi nada. Te registras, Marcos te llama, y nosotros vamos a tu casa.</p>
+
+  <div class="steps">
+    <div class="step reveal">
+      <span class="step-num">01</span>
+      <div class="step-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+        </svg>
+      </div>
+      <h3>Te registras</h3>
+      <p>Dejas tu nombre y número. Sin más. No te pedimos nada más en este momento.</p>
+    </div>
+    <div class="step reveal reveal-delay-1">
+      <span class="step-num">02</span>
+      <div class="step-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.4 2 2 0 0 1 3.6 1.22h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.87a16 16 0 0 0 6.12 6.12l.96-.96a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
+        </svg>
+      </div>
+      <h3>Marcos te llama</h3>
+      <p>Nuestro asistente de IA te contacta para cuadrar día y hora. Rápido, natural, sin ventas.</p>
+    </div>
+    <div class="step reveal reveal-delay-2">
+      <span class="step-num">03</span>
+      <div class="step-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+      </div>
+      <h3>Vamos a tu piso</h3>
+      <p>Un experto visita tu vivienda en 30 minutos y te entrega el precio real del mercado actual.</p>
+    </div>
+  </div>
+</section>
+
+<!-- WHY -->
+<section class="why">
+  <div class="why-grid">
+    <div class="why-left reveal">
+      <div class="section-tag">Por qué Valorys</div>
+      <h2>Un precio real,<br><em>no una estimación</em></h2>
+      <p>Las plataformas online como Idealista o Fotocasa calculan precios de pisos anunciados, no de pisos vendidos. La diferencia puede ser de decenas de miles de euros.</p>
+      <p>Nosotros usamos datos reales de compraventas cerradas en tu zona, más la visita presencial, para darte el número que realmente importa.</p>
+    </div>
+    <div class="why-right reveal reveal-delay-1">
+      <div class="features">
+        <div class="feature">
+          <div class="feature-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </svg>
+          </div>
+          <div>
+            <div class="feature-title">Datos de ventas reales</div>
+            <div class="feature-desc">Acceso a compraventas escrituradas en tu barrio, no solo anuncios.</div>
+          </div>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </div>
+          <div>
+            <div class="feature-title">Visita presencial incluida</div>
+            <div class="feature-desc">El experto ve el estado real del piso. Sin algoritmos ciegos.</div>
+          </div>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="feature-title">Sin presión, sin compromiso</div>
+            <div class="feature-desc">La valoración es tuya. No tienes que vender con nosotros.</div>
+          </div>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+          </div>
+          <div>
+            <div class="feature-title">En 30 minutos</div>
+            <div class="feature-desc">La visita dura media hora. Te vamos a respetar el tiempo.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="testimonials">
+  <div class="section-tag">Lo que dicen</div>
+  <h2>Propietarios que<br><em>ya lo saben</em></h2>
+
+  <div class="testimonials-grid">
+    <div class="testimonial reveal">
+      <div class="stars">
+        <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+      </div>
+      <blockquote>"Pensaba que era otro de esos servicios que te llaman para venderte algo. Me sorprendió lo natural que fue la llamada y lo rápido que quedamos."</blockquote>
+      <div class="testimonial-author">
+        <div class="avatar">AM</div>
+        <div>
+          <div class="author-name">Ana M.</div>
+          <div class="author-detail">Piso en Chamberí · Madrid</div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial reveal reveal-delay-1">
+      <div class="stars">
+        <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+      </div>
+      <blockquote>"El precio que me dieron estaba 40.000 euros por encima de lo que yo tenía en cabeza por mirarlo en Idealista. Muy bien documentado todo."</blockquote>
+      <div class="testimonial-author">
+        <div class="avatar">JR</div>
+        <div>
+          <div class="author-name">Javier R.</div>
+          <div class="author-detail">Ático en Retiro · Madrid</div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial reveal reveal-delay-2">
+      <div class="stars">
+        <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+      </div>
+      <blockquote>"Todavía no tenía claro si vender. Me dijeron que no había problema, que la valoración era mía de todas formas. Eso me generó mucha confianza."</blockquote>
+      <div class="testimonial-author">
+        <div class="avatar">SL</div>
+        <div>
+          <div class="author-name">Sofía L.</div>
+          <div class="author-detail">Piso en Salamanca · Madrid</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section" id="valoracion">
+  <div class="section-tag" style="justify-content:center">Empieza ahora</div>
+  <h2>¿Cuánto vale<br><em>tu piso?</em></h2>
+  <p>Déjanos tu número y Marcos te llama en menos de 5 minutos para cuadrar la visita.</p>
+  <div class="cta-form">
+    <input type="tel" class="cta-input" placeholder="Tu número de teléfono">
+    <a href="#" class="btn-primary" style="white-space:nowrap">Quiero saberlo</a>
+  </div>
+  <p class="privacy-note">Gratis. Sin compromiso. Tus datos no se ceden a terceros.</p>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <a href="#" class="footer-logo">Valorys<span> AI</span></a>
+  <p class="footer-copy">© 2025 Valorys AI · Madrid</p>
+  <div class="footer-links">
+    <a href="#">Privacidad</a>
+    <a href="#">Aviso legal</a>
+    <a href="#">Contacto</a>
+  </div>
+</footer>
+
+<script>
+  // Nav scroll
+  const nav = document.getElementById('nav');
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 40);
+  });
+
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+
+  reveals.forEach(el => observer.observe(el));
+
+  // Stat counters
+  const stats = document.querySelectorAll('.stat');
+  stats.forEach((stat, i) => {
+    stat.style.animationDelay = `${i * 0.15}s`;
+    observer.observe(stat);
+  });
+</script>
+</body>
+</html>
